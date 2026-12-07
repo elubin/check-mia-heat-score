@@ -1,0 +1,14 @@
+{
+  "name": "check-mia-heat-score",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Miami Heat Q3 close-game SMS alerts (Docker / OMV).",
+  "scripts": {
+    "start": "node src/index.js",
+    "smoke": "node scripts/smoke.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

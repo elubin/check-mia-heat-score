@@ -1,0 +1,19 @@
+services:
+  heat-alerts:
+    build: .
+    container_name: check-mia-heat-score
+    env_file:
+      - .env
+    environment:
+      TZ: America/New_York
+      DATA_DIR: /app/data
+      NBA_SEASON_YEAR: "${NBA_SEASON_YEAR:-}"
+      CHECK_START_AFTER_MIN: "${CHECK_START_AFTER_MIN:-60}"
+      CHECK_END_AFTER_MIN: "${CHECK_END_AFTER_MIN:-90}"
+      POLL_INTERVAL_MIN: "${POLL_INTERVAL_MIN:-10}"
+      WEB_PORT: "${WEB_PORT:-8892}"
+    ports:
+      - "${WEB_PORT:-8892}:${WEB_PORT:-8892}"
+    volumes:
+      - ./data:/app/data
+    restart: unless-stopped

@@ -1,0 +1,21 @@
+---
+# OMV Compose: env + data on SMB share (same pattern as text-eric-google-quarterly / el-tennis-booker).
+services:
+  heat-alerts:
+    image: ghcr.io/elubin/check-mia-heat-score:latest
+    container_name: check-mia-heat-score
+    env_file:
+      - /srv/dev-disk-by-uuid-6373d483-5401-48d3-bc9c-7c13a456d002/Network-Share/check-mia-heat-score/.env
+    environment:
+      - TZ=America/New_York
+      - DATA_DIR=/app/data
+      - CHECK_START_AFTER_MIN=60
+      - CHECK_END_AFTER_MIN=90
+      - POLL_INTERVAL_MIN=10
+      - WEB_PORT=8892
+      - WEB_UI_ENABLED=1
+    ports:
+      - "8892:8892"
+    volumes:
+      - /srv/dev-disk-by-uuid-6373d483-5401-48d3-bc9c-7c13a456d002/Network-Share/check-mia-heat-score/data:/app/data
+    restart: unless-stopped
