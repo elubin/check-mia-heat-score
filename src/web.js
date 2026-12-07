@@ -6,6 +6,7 @@ import { log } from "./logger.js";
 import { computePollTimes, todayEasternDateString } from "./schedule-polls.js";
 import { getRuntimeState } from "./runtime-state.js";
 import { nbaSeasonYear, timeZone } from "./config.js";
+import { seasonScheduleFileName } from "./state.js";
 import { sendSmsOnce } from "./sms.js";
 
 function webEnabled() {
@@ -77,6 +78,7 @@ function statusPayload() {
     seasonYearCorrectedFrom: schedule?.seasonYearCorrectedFrom ?? null,
     seasonYearSource: schedule?.seasonYearSource ?? null,
     scheduleSourceUrl: schedule?.sourceUrl ?? null,
+    scheduleFileName: seasonScheduleFileName(schedule?.seasonYear ?? nbaSeasonYear()),
     scheduleFetchedAt: schedule?.fetchedAt ?? null,
     lastScheduleRefreshEastern: state.lastScheduleRefreshEastern,
     notifiedEventIds: state.notifiedEventIds,
@@ -207,7 +209,7 @@ function renderHtml(payload) {
 
     <section class="card">
       <h2>Upcoming schedule</h2>
-      <p class="muted">Today ${escapeHtml(payload.todayEastern)} and later · ${escapeHtml(String(payload.upcomingGameCount))} games · from <code>season-schedule.json</code>${payload.scheduleFetchedAt ? ` · updated ${escapeHtml(payload.scheduleFetchedAt)}` : ""}</p>
+      <p class="muted">Today ${escapeHtml(payload.todayEastern)} and later · ${escapeHtml(String(payload.upcomingGameCount))} games · from <code>${escapeHtml(payload.scheduleFileName)}</code>${payload.scheduleFetchedAt ? ` · updated ${escapeHtml(payload.scheduleFetchedAt)}` : ""}</p>
       ${renderScheduleTable(payload.schedule, payload.todayEastern)}
     </section>
 

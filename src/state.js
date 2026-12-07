@@ -3,16 +3,45 @@ import path from "node:path";
 import { dataDir, nbaSeasonYear } from "./config.js";
 import { scheduleEntirelyBeforeToday, todayEasternDateString } from "./schedule-polls.js";
 
+const LEGACY_SCHEDULE_FILE = "season-schedule.json";
+
 function notifiedPath() {
   return path.join(dataDir(), "notified.json");
 }
 
-function seasonSchedulePath() {
-  return path.join(dataDir(), "season-schedule.json");
+export function seasonScheduleFileName(seasonYear) {
+  return `season-schedule-${seasonYear}.json`;
+}
+
+export function seasonSchedulePathForYear(seasonYear) {
+  return path.join(dataDir(), seasonScheduleFileName(seasonYear));
 }
 
 async function ensureDataDir() {
   await fs.mkdir(dataDir(), { recursive: true });
+}
+
+function validateScheduleDoc(data, expectedYear) {
+  if (Number(data?.seasonYear) !== expectedYear) {
+    return null;
+  }
+  if (!Array.isArray(data?.games)) {
+    return null;
+  }
+  if (scheduleEntirelyBeforeToday(data.games, todayEasternDateString())) {
+    return null;
+  }
+  return data;
+}
+
+async function tryLoadScheduleFile(filePath, expectedYear) {
+  try {
+    const text = await fs.readFile(filePath, "utf8");
+    const data = JSON.parse(text);
+    return validateScheduleDoc(data, expectedYear);
+  } catch {
+    return null;
+  }
 }
 
 export async function loadNotifiedIds() {
@@ -43,25 +72,24 @@ export async function markNotified(eventId, existingIds) {
 }
 
 export async function loadSeasonScheduleFromDisk() {
-  try {
-    const text = await fs.readFile(seasonSchedulePath(), "utf8");
-    const data = JSON.parse(text);
-    if (Number(data?.seasonYear) !== nbaSeasonYear()) {
-      return null;
+  const year = nbaSeasonYear();
+  const candidates = [
+    seasonSchedulePathForYear(year),
+    path.join(dataDir(), LEGACY_SCHEDULE_FILE),
+  ];
+
+  for (const filePath of candidates) {
+    const data = await tryLoadScheduleFile(filePath, year);
+    if (data) {
+      return data;
     }
-    if (!Array.isArray(data?.games)) {
-      return null;
-    }
-    if (scheduleEntirelyBeforeToday(data.games, todayEasternDateString())) {
-      return null;
-    }
-    return data;
-  } catch {
-    return null;
   }
+  return null;
 }
 
 export async function saveSeasonSchedule(scheduleDoc) {
   await ensureDataDir();
-  await fs.writeFile(seasonSchedulePath(), `${JSON.stringify(scheduleDoc, null, 2)}\n`, "utf8");
+  const year = Number(scheduleDoc?.seasonYear) || nbaSeasonYear();
+  const filePath = seasonSchedulePathForYear(year);
+  await fs.writeFile(filePath, `${JSON.stringify(scheduleDoc, null, 2)}\n`, "utf8");
 }

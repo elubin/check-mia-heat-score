@@ -16,7 +16,7 @@ Web UI: http://<NAS-IP>:8892/
 NBA_SEASON_YEAR: optional; defaults from Eastern date (e.g. Dec 2026 → season 2027 on ESPN).
 
 Data volume (./data or NAS data folder):
-  season-schedule.json  — full normalized season from ESPN (refreshed daily)
+  season-schedule-<ESPN-season-year>.json  — e.g. season-schedule-2027.json (refreshed daily; old years kept)
   notified.json         — event ids that already received an alert
 
 Local:
