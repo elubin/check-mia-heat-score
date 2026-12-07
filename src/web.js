@@ -34,8 +34,8 @@ function escapeHtml(text) {
     .replace(/"/g, "&quot;");
 }
 
-function buildScheduleRows(schedule, notifiedSet) {
-  const games = schedule?.games || [];
+function buildScheduleRows(schedule, notifiedSet, today) {
+  const games = (schedule?.games || []).filter((g) => g.easternDate >= today);
   return games.map((g) => ({
     eventId: g.eventId,
     easternDate: g.easternDate,
@@ -55,6 +55,8 @@ function statusPayload() {
   const todaysGames = schedule ? gamesOnEasternDate(schedule, today) : [];
   const next = schedule ? nextGameAfter(schedule) : null;
 
+  const upcomingSchedule = buildScheduleRows(schedule, notifiedSet, today);
+
   const gamesTodayDetail = todaysGames.map((g) => {
     const polls = computePollTimes(new Date(g.tipOffUtc));
     return {
@@ -72,6 +74,9 @@ function statusPayload() {
     nbaSeasonYear: nbaSeasonYear(),
     todayEastern: today,
     seasonGameCount: schedule?.games?.length ?? 0,
+    seasonYearCorrectedFrom: schedule?.seasonYearCorrectedFrom ?? null,
+    seasonYearSource: schedule?.seasonYearSource ?? null,
+    scheduleSourceUrl: schedule?.sourceUrl ?? null,
     scheduleFetchedAt: schedule?.fetchedAt ?? null,
     lastScheduleRefreshEastern: state.lastScheduleRefreshEastern,
     notifiedEventIds: state.notifiedEventIds,
@@ -79,7 +84,8 @@ function statusPayload() {
     lastError: state.lastError,
     sampleMessage: formatSampleAlertMessage(),
     gamesToday: gamesTodayDetail,
-    schedule: buildScheduleRows(schedule, notifiedSet),
+    schedule: upcomingSchedule,
+    upcomingGameCount: upcomingSchedule.length,
     nextGame: next
       ? {
           eventId: next.eventId,
@@ -92,14 +98,13 @@ function statusPayload() {
   };
 }
 
-function renderScheduleTable(rows) {
+function renderScheduleTable(rows, today) {
   if (!rows.length) {
-    return "<p class=\"muted\">Season schedule not loaded yet — check container logs.</p>";
+    return "<p class=\"muted\">No upcoming games on the loaded schedule (today and later).</p>";
   }
   const body = rows
     .map((g) => {
-      const todayMark = g.easternDate === todayEasternDateString() ? " class=\"today\"" : "";
-      const notified = g.notified ? " yes" : "";
+      const todayMark = g.easternDate === today ? " class=\"today\"" : "";
       return `<tr${todayMark}>
         <td>${escapeHtml(g.easternDate)}</td>
         <td>${escapeHtml(g.tipOffLocal)}</td>
@@ -178,7 +183,7 @@ function renderHtml(payload) {
   <div class="wrap">
     <header>
       <h1>Miami Heat · Q3 close-game SMS</h1>
-      <p class="sub">${escapeHtml(payload.timeZone)} · NBA season ${escapeHtml(String(payload.nbaSeasonYear))} · ${escapeHtml(String(payload.seasonGameCount))} games · today ${escapeHtml(payload.todayEastern)}</p>
+      <p class="sub">${escapeHtml(payload.timeZone)} · ESPN season=${escapeHtml(String(payload.nbaSeasonYear))}${payload.seasonYearCorrectedFrom ? ` (corrected from ${escapeHtml(String(payload.seasonYearCorrectedFrom))})` : ""} · ${escapeHtml(String(payload.seasonGameCount))} games · today ${escapeHtml(payload.todayEastern)}</p>
     </header>
 
     <section class="card">
@@ -201,9 +206,9 @@ function renderHtml(payload) {
     </section>
 
     <section class="card">
-      <h2>Season schedule</h2>
-      <p class="muted">From <code>season-schedule.json</code>${payload.scheduleFetchedAt ? ` · updated ${escapeHtml(payload.scheduleFetchedAt)}` : ""}</p>
-      ${renderScheduleTable(payload.schedule)}
+      <h2>Upcoming schedule</h2>
+      <p class="muted">Today ${escapeHtml(payload.todayEastern)} and later · ${escapeHtml(String(payload.upcomingGameCount))} games · from <code>season-schedule.json</code>${payload.scheduleFetchedAt ? ` · updated ${escapeHtml(payload.scheduleFetchedAt)}` : ""}</p>
+      ${renderScheduleTable(payload.schedule, payload.todayEastern)}
     </section>
 
     <details>

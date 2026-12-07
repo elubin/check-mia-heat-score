@@ -1,15 +1,25 @@
 import {
   heatTeamId,
   includePreseason,
+  inferNbaSeasonYear,
   nbaSeasonYear,
+  nbaSeasonYearExplicitFromEnv,
   timeZone,
 } from "./config.js";
-import { easternDateString } from "./schedule-polls.js";
+import {
+  easternDateString,
+  scheduleEntirelyBeforeToday,
+  todayEasternDateString,
+} from "./schedule-polls.js";
 
 const HEAT_ID = heatTeamId();
 
+export function scheduleUrlForYear(seasonYear) {
+  return `https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/${HEAT_ID}/schedule?season=${seasonYear}`;
+}
+
 export function scheduleUrl() {
-  return `https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/${HEAT_ID}/schedule?season=${nbaSeasonYear()}`;
+  return scheduleUrlForYear(nbaSeasonYear());
 }
 
 export function scoreboardUrlForDate(yyyymmdd) {
@@ -82,11 +92,11 @@ export function normalizeScheduleEvent(event) {
   };
 }
 
-export async function fetchSeasonSchedule() {
-  const sourceUrl = scheduleUrl();
+async function fetchSeasonScheduleForYear(seasonYear) {
+  const sourceUrl = scheduleUrlForYear(seasonYear);
   const response = await fetch(sourceUrl, { headers: { Accept: "application/json" } });
   if (!response.ok) {
-    throw new Error(`ESPN schedule HTTP ${response.status}`);
+    throw new Error(`ESPN schedule HTTP ${response.status} for season=${seasonYear}`);
   }
   const json = await response.json();
   const games = [];
@@ -99,10 +109,36 @@ export async function fetchSeasonSchedule() {
   games.sort((a, b) => a.tipOffUtc.localeCompare(b.tipOffUtc));
   return {
     fetchedAt: new Date().toISOString(),
-    seasonYear: nbaSeasonYear(),
+    seasonYear,
+    seasonYearSource: nbaSeasonYearExplicitFromEnv() != null ? "env" : "inferred",
     sourceUrl,
     games,
   };
+}
+
+export async function fetchSeasonSchedule() {
+  const today = todayEasternDateString();
+  let seasonYear = nbaSeasonYear();
+  let doc = await fetchSeasonScheduleForYear(seasonYear);
+
+  if (scheduleEntirelyBeforeToday(doc.games, today)) {
+    const candidates = new Set([seasonYear + 1, inferNbaSeasonYear()]);
+    for (const altYear of candidates) {
+      if (altYear === seasonYear) {
+        continue;
+      }
+      const alt = await fetchSeasonScheduleForYear(altYear);
+      if (alt.games.length && !scheduleEntirelyBeforeToday(alt.games, today)) {
+        doc = {
+          ...alt,
+          seasonYearCorrectedFrom: seasonYear,
+        };
+        break;
+      }
+    }
+  }
+
+  return doc;
 }
 
 export function gamesOnEasternDate(scheduleDoc, easternDate) {

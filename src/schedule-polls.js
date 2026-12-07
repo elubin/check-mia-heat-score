@@ -53,6 +53,29 @@ export function todayEasternDateString(now = new Date()) {
   return easternDateString(now);
 }
 
+/** Shift YYYY-MM-DD by calendar days (UTC math on date-only values). */
+export function addDaysToEasternDate(yyyyMmDd, days) {
+  const [y, m, d] = yyyyMmDd.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  dt.setUTCDate(dt.getUTCDate() + days);
+  return dt.toISOString().slice(0, 10);
+}
+
+/** True if every game ended more than graceDays before today (wrong ESPN season year). */
+export function scheduleEntirelyBeforeToday(games, today, graceDays = 14) {
+  if (!games?.length) {
+    return false;
+  }
+  const cutoff = addDaysToEasternDate(today, -graceDays);
+  let maxDate = games[0].easternDate;
+  for (const g of games) {
+    if (g.easternDate > maxDate) {
+      maxDate = g.easternDate;
+    }
+  }
+  return maxDate < cutoff;
+}
+
 export function yyyymmddEastern(dateUtc = new Date()) {
   return todayEasternDateString(dateUtc).replace(/-/g, "");
 }

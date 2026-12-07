@@ -24,13 +24,19 @@ export function inferNbaSeasonYear(now = new Date()) {
   return month >= 10 ? year + 1 : year;
 }
 
-export function nbaSeasonYear() {
+export function nbaSeasonYearExplicitFromEnv() {
   const raw = String(process.env.NBA_SEASON_YEAR || "").trim();
-  if (raw) {
-    const n = Number(raw);
-    if (Number.isFinite(n)) {
-      return Math.floor(n);
-    }
+  if (!raw) {
+    return null;
+  }
+  const n = Number(raw);
+  return Number.isFinite(n) ? Math.floor(n) : null;
+}
+
+export function nbaSeasonYear() {
+  const explicit = nbaSeasonYearExplicitFromEnv();
+  if (explicit != null) {
+    return explicit;
   }
   return inferNbaSeasonYear();
 }

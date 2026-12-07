@@ -4,7 +4,11 @@ import {
   formatSampleAlertMessage,
 } from "../src/evaluate.js";
 import { normalizeScheduleEvent, parseScoreboardHeatGame } from "../src/espn.js";
-import { computePollTimes, todayEasternDateString } from "../src/schedule-polls.js";
+import {
+  computePollTimes,
+  scheduleEntirelyBeforeToday,
+  todayEasternDateString,
+} from "../src/schedule-polls.js";
 
 function assert(cond, msg) {
   if (!cond) {
@@ -83,5 +87,11 @@ const evalLive = evaluateGameAlert({
 assert(evalLive.alert, "mock game should alert");
 
 assert(todayEasternDateString().match(/^\d{4}-\d{2}-\d{2}$/), "eastern date format");
+
+const stale = [{ easternDate: "2025-10-22" }, { easternDate: "2026-04-10" }];
+assert(
+  scheduleEntirelyBeforeToday(stale, "2026-12-07"),
+  "Oct–Apr schedule should be stale in Dec 2026",
+);
 
 console.log("smoke ok", { polls: polls.length, easternToday: todayEasternDateString() });

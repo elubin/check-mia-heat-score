@@ -51,7 +51,12 @@ async function refreshScheduleIfNeeded(force = false) {
     setSeasonSchedule(doc);
     setLastScheduleRefreshEastern(today);
     setLastError(null);
-    log(`Loaded ${doc.games.length} games for season ${doc.seasonYear}.`);
+    if (doc.seasonYearCorrectedFrom) {
+      log(
+        `ESPN season corrected ${doc.seasonYearCorrectedFrom} → ${doc.seasonYear} (stale schedule).`,
+      );
+    }
+    log(`Loaded ${doc.games.length} games for ESPN season year ${doc.seasonYear}.`);
     return doc;
   } catch (error) {
     setLastError(error.message || String(error));

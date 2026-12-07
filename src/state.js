@@ -1,6 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { dataDir, nbaSeasonYear } from "./config.js";
+import { scheduleEntirelyBeforeToday, todayEasternDateString } from "./schedule-polls.js";
 
 function notifiedPath() {
   return path.join(dataDir(), "notified.json");
@@ -49,6 +50,9 @@ export async function loadSeasonScheduleFromDisk() {
       return null;
     }
     if (!Array.isArray(data?.games)) {
+      return null;
+    }
+    if (scheduleEntirelyBeforeToday(data.games, todayEasternDateString())) {
       return null;
     }
     return data;
